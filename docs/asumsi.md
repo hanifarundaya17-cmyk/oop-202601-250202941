@@ -28,3 +28,10 @@ Salin setiap pertanyaan ambigu (nomor 1 sampai 7) ke sini dan jawab. Contoh:
 ## Asumsi lain
 
 Tambahkan di sini keputusan lain yang Anda ambil: rumus denda progresif, perubahan skema database, format error API, dan seterusnya.
+
+## A-02: normalisasi kode dan nama aset
+- Pertanyaan: Apakah `kode` dan `nama` aset dinormalisasi (di-`trim` / diubah ke huruf besar)?
+- Keputusan: Tidak dinormalisasi; `kode` dan `nama` disimpan apa adanya. Validasi hanya memeriksa bahwa nilainya tidak `null` atau kosong/spasi saja (`isBlank()`).
+- Alasan: Aturan pasti minggu 2 hanya mensyaratkan kode dan nama tidak boleh `null` atau kosong, tanpa mewajibkan perubahan format.
+- Dampak ke kode: `Aset(String kode, String nama)` dan `Aset.setNama(String nama)`.
+- Tes yang membuktikan: `Minggu02AsetTest` (`kodeKosongDitolak`, `namaKosongDitolak`, `setNamaMemvalidasi`).
