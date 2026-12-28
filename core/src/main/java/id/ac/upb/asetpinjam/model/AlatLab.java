@@ -31,5 +31,8 @@ public class AlatLab extends Aset {
         return JenisAset.ALAT_LAB;
     }
 
-    // Minggu 4: override hitungDenda(int).
+    @Override
+    public long hitungDenda(int hariTerlambat) {
+        return super.hitungDenda(hariTerlambat) * 4L;
+    }
 }
