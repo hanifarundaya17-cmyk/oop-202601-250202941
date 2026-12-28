@@ -33,6 +33,6 @@ public class Laptop extends Aset {
 
     @Override
     public long hitungDenda(int hariTerlambat) {
-        return super.hitungDenda(hariTerlambat) * 2L;
+        return dendaDasar(hariTerlambat) * 2L;
     }
 }

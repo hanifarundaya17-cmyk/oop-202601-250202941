@@ -35,3 +35,14 @@ Tambahkan di sini keputusan lain yang Anda ambil: rumus denda progresif, perubah
 - Alasan: Aturan pasti minggu 2 hanya mensyaratkan kode dan nama tidak boleh `null` atau kosong, tanpa mewajibkan perubahan format.
 - Dampak ke kode: `Aset(String kode, String nama)` dan `Aset.setNama(String nama)`.
 - Tes yang membuktikan: `Minggu02AsetTest` (`kodeKosongDitolak`, `namaKosongDitolak`, `setNamaMemvalidasi`).
+
+## A-03: rumus denda progresif
+- Pertanyaan: Bagaimana rumus `DendaProgresif` menghitung denda keterlambatan?
+- Keputusan: Bertingkat berdasarkan kelipatan bulat dari tarif harian aset (`aset.hitungDenda(1)`):
+  - Hari ke-1 s.d. ke-3: 1× tarif harian per hari.
+  - Hari ke-4 s.d. ke-7: 2× tarif harian per hari.
+  - Hari ke-8 dan seterusnya: 3× tarif harian per hari.
+  - 0 hari = 0; hari negatif dan aset `null` ditolak (`IllegalArgumentException`).
+- Alasan: Menggunakan bilangan bulat penuh sehingga tidak ada masalah pembulatan `long`, selalu ≥ `DendaFlat`, tidak pernah turun saat hari bertambah, memberi efek jera bertahap untuk keterlambatan panjang, dan pada hari ke-30 bernilai `80 × tarifHarian` (jauh lebih besar dari flat `30 × tarifHarian`).
+- Dampak ke kode: `DendaProgresif.hitung(Aset, int)`.
+- Tes yang membuktikan: `Minggu05AbstraksiTest` (`dendaProgresifMemenuhiSyaratMinimal`).

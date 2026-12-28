@@ -13,6 +13,19 @@ public class DendaProgresif implements AturanDenda {
 
     @Override
     public long hitung(Aset aset, int hariTerlambat) {
-        throw new UnsupportedOperationException("TODO minggu 5: DendaProgresif.hitung");
+        if (aset == null) {
+            throw new IllegalArgumentException("Aset tidak boleh null");
+        }
+        if (hariTerlambat < 0) {
+            throw new IllegalArgumentException("Hari terlambat tidak boleh negatif");
+        }
+        if (hariTerlambat == 0) {
+            return 0;
+        }
+        long tarifHarian = aset.hitungDenda(1);
+        int tahap1 = Math.min(hariTerlambat, 3);
+        int tahap2 = Math.min(Math.max(hariTerlambat - 3, 0), 4);
+        int tahap3 = Math.max(hariTerlambat - 7, 0);
+        return tarifHarian * (tahap1 + 2L * tahap2 + 3L * tahap3);
     }
 }
