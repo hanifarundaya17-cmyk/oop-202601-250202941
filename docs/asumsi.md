@@ -46,3 +46,12 @@ Tambahkan di sini keputusan lain yang Anda ambil: rumus denda progresif, perubah
 - Alasan: Menggunakan bilangan bulat penuh sehingga tidak ada masalah pembulatan `long`, selalu ≥ `DendaFlat`, tidak pernah turun saat hari bertambah, memberi efek jera bertahap untuk keterlambatan panjang, dan pada hari ke-30 bernilai `80 × tarifHarian` (jauh lebih besar dari flat `30 × tarifHarian`).
 - Dampak ke kode: `DendaProgresif.hitung(Aset, int)`.
 - Tes yang membuktikan: `Minggu05AbstraksiTest` (`dendaProgresifMemenuhiSyaratMinimal`).
+
+## A-04: status DIAJUKAN dalam kuota dan DITOLAK/DIBATALKAN dalam jadwal
+- Pertanyaan: Apakah peminjaman berstatus `DIAJUKAN` dihitung dalam kuota laptop, dan apakah `DITOLAK` atau `DIBATALKAN` masih menempati jadwal?
+- Keputusan:
+  - `DIAJUKAN` **tidak** dihitung dalam kuota laptop; hanya status `DISETUJUI` dan `DIPINJAM` yang dihitung.
+  - `DITOLAK` dan `DIBATALKAN` **tidak** lagi menempati jadwal sehingga slot waktunya dapat dipakai pengajuan baru.
+- Alasan: Pengajuan yang belum disetujui belum tentu menjadi peminjaman aktif sehingga tidak boleh menghalangi kuota peminjam. Peminjaman yang sudah ditolak atau dibatalkan sudah berakhir dan asetnya bebas dipinjam di rentang waktu tersebut.
+- Dampak ke kode: `JadwalPeminjaman.bentrok(Peminjaman)` dan `JadwalPeminjaman.ajukan(Peminjaman)`.
+- Tes yang membuktikan: `AturanStatusJadwalTest` di folder `mahasiswa/`.
