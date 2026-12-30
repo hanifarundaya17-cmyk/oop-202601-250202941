@@ -1,0 +1,62 @@
+@startuml sequence-pengajuan-peminjaman
+title Sequence Diagram - Pengajuan Peminjaman Aset
+autonumber
+
+actor Peminjam as pemohon
+participant "baru:Peminjaman" as peminjaman
+participant "jadwal:JadwalPeminjaman" as jadwal
+participant "aset:Aset" as aset
+participant "daftar:List<Peminjaman>" as daftar
+
+note over jadwal
+  Menggambarkan kontrak metode yang sudah ada di kode:
+  Peminjaman(...) (selesai diimplementasikan),
+  bentrok(Peminjaman) (TODO minggu 7), dan
+  ajukan(Peminjaman) (TODO minggu 9).
+end note
+
+create peminjaman
+pemohon -> peminjaman : new Peminjaman(id, peminjam, aset, mulai, selesai)
+activate peminjaman
+peminjaman -> peminjaman : validasi data wajib & selesai.isAfter(mulai)
+note right of peminjaman
+  status awal = StatusPeminjaman.DIAJUKAN
+end note
+peminjaman --> pemohon : baru
+deactivate peminjaman
+
+pemohon -> jadwal : ajukan(baru)
+activate jadwal
+
+jadwal -> jadwal : bentrok(baru)
+activate jadwal
+jadwal -> peminjaman : getAset()
+peminjaman --> jadwal : aset
+jadwal -> aset : getKode()
+aset --> jadwal : kodeAset
+loop untuk setiap p di daftar (aset sama)
+  jadwal -> daftar : ambil peminjaman p
+  jadwal -> jadwal : bandingkan rentang waktu [mulai, selesai]
+end
+jadwal --> jadwal : hasilBentrok: boolean
+deactivate jadwal
+
+alt hasilBentrok == true (skenario bentrok)
+  jadwal --> pemohon : throw PeminjamanBentrokException
+else hasilBentrok == false (skenario sukses)
+  opt baru.getAset().getJenis() == JenisAset.LAPTOP
+    jadwal -> aset : getJenis()
+    aset --> jadwal : JenisAset.LAPTOP
+    jadwal -> jadwal : hitung laptop aktif peminjam (DISETUJUI / DIPINJAM)
+    note right of jadwal
+      Jika jumlah >= kuotaLaptop():
+      lempar KuotaHabisException
+    end note
+  end
+  jadwal -> daftar : add(baru)
+  daftar --> jadwal : true
+  jadwal --> pemohon : selesai (peminjaman tercatat, status DIAJUKAN)
+end
+
+deactivate jadwal
+@enduml

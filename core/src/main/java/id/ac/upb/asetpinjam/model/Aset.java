@@ -79,10 +79,8 @@ public abstract class Aset implements DapatDipinjam {
         return status == StatusAset.TERSEDIA && kondisi != Kondisi.RUSAK_BERAT;
     }
 
-    /** TODO minggu 3: dioverride tiap subclass agar mengembalikan jenis yang benar. */
-    public JenisAset getJenis() {
-        throw new UnsupportedOperationException("TODO minggu 3");
-    }
+    /** Jenis aset. Diimplementasikan tiap subclass. */
+    public abstract JenisAset getJenis();
 
     /** Validasi hari terlambat dan kembalikan denda dasar (1x tarif varian). */
     protected long dendaDasar(int hariTerlambat) {
