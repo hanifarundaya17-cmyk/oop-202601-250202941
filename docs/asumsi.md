@@ -55,3 +55,10 @@ Tambahkan di sini keputusan lain yang Anda ambil: rumus denda progresif, perubah
 - Alasan: Pengajuan yang belum disetujui belum tentu menjadi peminjaman aktif sehingga tidak boleh menghalangi kuota peminjam. Peminjaman yang sudah ditolak atau dibatalkan sudah berakhir dan asetnya bebas dipinjam di rentang waktu tersebut.
 - Dampak ke kode: `JadwalPeminjaman.bentrok(Peminjaman)` dan `JadwalPeminjaman.ajukan(Peminjaman)`.
 - Tes yang membuktikan: `AturanStatusJadwalTest` di folder `mahasiswa/`.
+
+## A-05: pemetaan hierarki aset ke satu tabel
+- Pertanyaan: Bagaimana hierarki `Aset` (`Ruang`, `Laptop`, `AlatLab`) dipetakan ke database PostgreSQL?
+- Keputusan: Memakai pola *Single Table Inheritance* pada satu tabel `aset` sesuai skema bawaan `sql/schema.sql`, dengan kolom diskriminator `jenis` (`RUANG`, `LAPTOP`, `ALAT_LAB`) dan kolom khusus subtype yang bernilai `NULL` untuk jenis lain.
+- Alasan: Jumlah subtype sedikit (3 jenis) dan atribut khususnya ringkas, sehingga query `cariByKode` maupun `semua` tidak membutuhkan `JOIN` multi-tabel. Konsekuensinya adalah kolom atribut khusus boleh `NULL`, dan validasi kelengkapannya dijaga oleh konstruktor/factory (`AsetFactory`).
+- Dampak ke kode: `JdbcAsetDAO` (`simpan`, `isiAtributKhusus`, `petakan`).
+- Tes yang membuktikan: `Minggu11DaoTest` (`simpanLaluCariRuang`, `simpanLaluCariLaptop`, `semuaMengembalikanSemuaAset`).
