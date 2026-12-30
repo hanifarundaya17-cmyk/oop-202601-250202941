@@ -2,6 +2,8 @@ package id.ac.upb.asetpinjam.jadwal;
 
 import id.ac.upb.asetpinjam.model.Peminjaman;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -34,26 +36,47 @@ public class JadwalPeminjaman {
     }
 
     /**
-     * TODO minggu 7: true jika {@code baru} bentrok dengan peminjaman yang sudah ada untuk ASET YANG SAMA.
-     * Definisi "bentrok" di batas waktu (selesai sama dengan mulai) adalah KEPUTUSAN ANDA (docs/asumsi.md).
+     * Minggu 7: true jika {@code baru} bentrok dengan peminjaman yang sudah ada untuk ASET YANG SAMA.
+     * Menggunakan interval setengah terbuka [mulai, selesai), sehingga selesai == mulai tidak bentrok (A-01).
      */
     public boolean bentrok(Peminjaman baru) {
-        throw new UnsupportedOperationException("TODO minggu 7: bentrok");
+        if (baru == null) {
+            throw new IllegalArgumentException("Peminjaman tidak boleh null");
+        }
+        String kodeBaru = baru.getAset().getKode();
+        for (Peminjaman ada : daftar) {
+            if (!ada.getAset().getKode().equals(kodeBaru)) {
+                continue;
+            }
+            if (baru.getMulai().isBefore(ada.getSelesai()) && ada.getMulai().isBefore(baru.getSelesai())) {
+                return true;
+            }
+        }
+        return false;
     }
 
-    /** TODO minggu 7: semua peminjaman, diurutkan menurut waktu mulai (gunakan Comparator). */
+    /** Minggu 7: semua peminjaman, diurutkan menaik menurut waktu mulai (tie-breaker id). */
     public List<Peminjaman> semuaUrutMulai() {
-        throw new UnsupportedOperationException("TODO minggu 7: semuaUrutMulai");
+        List<Peminjaman> salinan = new ArrayList<>(daftar);
+        salinan.sort(Comparator.comparing(Peminjaman::getMulai).thenComparing(Peminjaman::getId));
+        return salinan;
     }
 
-    /** TODO minggu 7: peminjaman dikelompokkan menurut kode aset. */
+    /** Minggu 7: peminjaman dikelompokkan menurut kode aset. */
     public Map<String, List<Peminjaman>> perAset() {
-        throw new UnsupportedOperationException("TODO minggu 7: perAset");
+        Map<String, List<Peminjaman>> kelompok = new LinkedHashMap<>();
+        for (Peminjaman p : daftar) {
+            kelompok.computeIfAbsent(p.getAset().getKode(), k -> new ArrayList<>()).add(p);
+        }
+        return kelompok;
     }
 
-    /** TODO minggu 7: hapus peminjaman berdasarkan id. True jika ada yang terhapus. */
+    /** Minggu 7: hapus peminjaman berdasarkan id. True jika ada yang terhapus. */
     public boolean hapus(String id) {
-        throw new UnsupportedOperationException("TODO minggu 7: hapus");
+        if (id == null) {
+            return false;
+        }
+        return daftar.removeIf(p -> p.getId().equals(id));
     }
 
     /**
