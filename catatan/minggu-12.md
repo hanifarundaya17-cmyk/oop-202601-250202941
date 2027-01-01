@@ -18,7 +18,7 @@ Minggu ini saya mengimplementasikan lapisan layanan dan endpoint REST dasar untu
 Saat membaca `AsetTidakDitemukanException`, ternyata kelas tersebut tidak memakai anotasi `@ResponseStatus(HttpStatus.NOT_FOUND)` karena memang dirancang untuk dipetakan oleh `GlobalExceptionHandler`. Menambahkan handler `AsetTidakDitemukanException` di `GlobalExceptionHandler` memastikan endpoint `GET /api/aset/{kode}` dan `DELETE /api/aset/{kode}` mengembalikan status `404` dengan format kesalahan yang konsisten.
 
 ## Penggunaan AI
-- Alat yang dipakai: Antigravity (Gemini)
+- Alat yang dipakai: Gemini
 - Bagian yang dibantu AI: implementasi `AsetController.java`, `AsetService.java`, pemetaan `404` di `GlobalExceptionHandler.java`, dan draf `catatan/minggu-12.md`.
 - Prompt utama: `kerjakan @[oop-202601-250202941/docs/minggu-12.md]`
 - Yang saya ubah atau tolak dari saran AI, dan alasannya: (isi bila Anda mengubah bagian tertentu setelah meninjau)
