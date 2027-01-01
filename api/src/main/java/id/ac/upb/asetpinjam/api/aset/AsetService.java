@@ -56,6 +56,30 @@ public class AsetService {
         }
     }
 
+    /** Minggu 14 (FR-1): perbarui atribut dasar aset (nama, status, kondisi). */
+    public AsetResponse ubah(String kode, AsetUbahRequest permintaan) {
+        if (permintaan == null) {
+            throw new IllegalArgumentException("Permintaan perubahan aset tidak boleh null");
+        }
+        Aset aset = repository.cariByKode(kode)
+                .orElseThrow(() -> new AsetTidakDitemukanException(kode));
+        if (permintaan.nama() != null) {
+            aset.setNama(permintaan.nama());
+        }
+        if (permintaan.status() != null) {
+            aset.setStatus(permintaan.status());
+        }
+        if (permintaan.kondisi() != null) {
+            aset.setKondisi(permintaan.kondisi());
+        }
+        if (repository instanceof JdbcAsetRepository jdbc) {
+            jdbc.perbarui(aset);
+        } else {
+            repository.simpan(aset);
+        }
+        return AsetResponse.dari(aset);
+    }
+
     private String[] petakanAtribut(AsetRequest permintaan) {
         if (permintaan.jenis() == null) {
             throw new IllegalArgumentException("Jenis aset tidak boleh null");

@@ -62,3 +62,45 @@ Tambahkan di sini keputusan lain yang Anda ambil: rumus denda progresif, perubah
 - Alasan: Jumlah subtype sedikit (3 jenis) dan atribut khususnya ringkas, sehingga query `cariByKode` maupun `semua` tidak membutuhkan `JOIN` multi-tabel. Konsekuensinya adalah kolom atribut khusus boleh `NULL`, dan validasi kelengkapannya dijaga oleh konstruktor/factory (`AsetFactory`).
 - Dampak ke kode: `JdbcAsetDAO` (`simpan`, `isiAtributKhusus`, `petakan`).
 - Tes yang membuktikan: `Minggu11DaoTest` (`simpanLaluCariRuang`, `simpanLaluCariLaptop`, `semuaMengembalikanSemuaAset`).
+
+## A-06: pembulatan keterlambatan (1 menit atau 25 jam)
+- Pertanyaan: Bagaimana denda dihitung bila terlambat 1 menit atau 25 jam? (Aturan ambigu #2.)
+- Keputusan: Setiap keterlambatan melewati waktu `selesai` dibulatkan ke atas per 24 jam penuh (`Math.ceilDiv(detikTerlambat, 86_400)`). Tepat waktu atau lebih awal = `0` hari; terlambat 1 menit = `1` hari; tepat 24 jam = `1` hari; 25 jam = `2` hari.
+- Alasan: Sederhana, tegas, tanpa angka pecahan rupiah, serta konsisten dengan antarmuka `hitungDenda(int hariTerlambat)` dan `AturanDenda.hitung(Aset, int)` yang menerima hari bulat.
+- Dampak ke kode: `PeminjamanService.hitungHariTerlambat(LocalDateTime, LocalDateTime)` dan `PeminjamanService.kembalikan(...)`.
+- Tes yang membuktikan: `Minggu14IntegrasiApiTest.terlambatSatuMenitDan25JamDibulatkanKeAtas` dan `AturanAmbiguLengkapTest.dendaHariBulatSetelahPembulatanA06`.
+
+## A-07: meminjam aset yang sama dua kali di hari yang sama
+- Pertanyaan: Bolehkah satu peminjam meminjam aset yang sama dua kali pada hari yang sama? (Aturan ambigu #3.)
+- Keputusan: Boleh, selama kedua rentang waktu `[mulai, selesai)` tidak bentrok (dan tetap mematuhi batas durasi ruang serta kuota laptop).
+- Alasan: Satu pengguna sangat wajar memakai ruang/aset yang sama pada sesi pagi dan sesi sore yang terpisah tanpa menghalangi peminjam lain di jam di antaranya.
+- Dampak ke kode: `JadwalPeminjaman.bentrok(Peminjaman)` dan `JadwalPeminjaman.ajukan(Peminjaman)`.
+- Tes yang membuktikan: `AturanAmbiguLengkapTest.satuPeminjamBolehPinjamAsetSamaDuaKaliAsalTidakBentrok` dan `Minggu14IntegrasiApiTest.satuPeminjamBolehPinjamAsetSamaDuaKaliDiHariSama`.
+
+## A-08: tanggung jawab kerusakan tanpa saksi saat pengembalian
+- Pertanyaan: Siapa menanggung biaya bila kondisi aset saat kembali lebih buruk dan tidak ada saksi? (Aturan ambigu #4.)
+- Keputusan: Ditanggung oleh peminjam terakhir yang tercatat memegang aset tersebut, berdasarkan perbandingan kondisi saat serah terima dan `kondisiKembali` saat pengembalian dicatat petugas. Apabila `kondisiKembali` menjadi `RUSAK_BERAT`, status aset otomatis diubah menjadi `RUSAK`.
+- Alasan: Dalam sistem peminjaman tanpa saksi, rantai serah terima tercatat adalah satu-satunya bukti objektif untuk akuntabilitas aset.
+- Dampak ke kode: `PeminjamanService.kembalikan(...)` dan `Aset.setKondisi(Kondisi)` / `Aset.setStatus(StatusAset)`.
+- Tes yang membuktikan: `AturanAmbiguLengkapTest.asetRusakBeratSetelahPengembalianTidakBisaDipinjamA08` dan `Minggu14IntegrasiApiTest.kembalikanRusakBeratMengubahStatusAsetMenjadiRusak`.
+
+## A-09: pengajuan disetujui tetapi aset rusak sebelum serah terima
+- Pertanyaan: Apa yang terjadi pada pengajuan yang sudah `DISETUJUI` bila aset dinyatakan rusak sebelum serah terima? (Aturan ambigu #5.)
+- Keputusan: Serah terima (`pinjam`) diblokir karena `aset.bisaDipinjam()` bernilai `false` (status bukan `TERSEDIA` atau kondisi `RUSAK_BERAT`). Pengajuan tetap berstatus `DISETUJUI` sampai dibatalkan (`DIBATALKAN`) oleh petugas/admin.
+- Alasan: Mencegah peminjaman aset yang tidak layak pakai atau membahayakan peminjam, sekaligus menjaga riwayat status agar perubahan eksplisit melalui endpoint `batalkan`.
+- Dampak ke kode: `PeminjamanService.pinjam(String)` dan `Aset.bisaDipinjam()`.
+- Tes yang membuktikan: `AturanAmbiguLengkapTest.asetRusakBeratDiblokirSaatSerahTerimaA09` dan `Minggu14IntegrasiApiTest.serahTerimaDiblokirJikaAsetRusakBerat`.
+
+## A-10: pembatalan mendadak dan transisi DIAJUKAN ke DIBATALKAN
+- Pertanyaan: Apakah pembatalan mendadak (kurang dari 1 jam sebelum mulai) dikenai sanksi? Bolehkah `DIAJUKAN` langsung `DIBATALKAN`? (Aturan ambigu #6.)
+- Keputusan: Pembatalan mendadak **tidak** dikenai sanksi finansial karena keterlambatan pengembalian dan pembatalan adalah dua hal berbeda. Status `DIAJUKAN` **tidak** boleh langsung pindah ke `DIBATALKAN`; sesuai aturan pasti transisi status, `DIAJUKAN` hanya dapat berpindah ke `DISETUJUI` atau `DITOLAK`, sedangkan pembatalan hanya dari `DISETUJUI -> DIBATALKAN`.
+- Alasan: Konsisten dengan tabel transisi status pasti di `docs/aturan-bisnis.md` dan `Peminjaman.TRANSISI_SAH`.
+- Dampak ke kode: `Peminjaman.ubahStatus(StatusPeminjaman)`.
+- Tes yang membuktikan: `AturanAmbiguLengkapTest.diajukanTidakBolehLangsungDibatalkanA10` dan `Minggu14IntegrasiApiTest.diajukanTidakBolehLangsungDibatalkan`.
+
+## A-11: pemilihan mode penyimpanan API (`memory` vs `jdbc`)
+- Pertanyaan: Bagaimana `JdbcAsetRepository` dan `JdbcPeminjamanRepository` dipakai saat `docker compose up` tanpa merusak tes terbuka minggu 12–13 yang dijalankan di CI?
+- Keputusan: Menambahkan properti `asetpinjam.storage` (env `ASETPINJAM_STORAGE`). Nilai default di `application.properties` adalah `memory` agar `Minggu12AsetApiTest` dan `Minggu13LanjutanApiTest` tetap hijau dan terisolasi dari data `sql/seed.sql` di CI, sedangkan `docker-compose.yml` menyetel `ASETPINJAM_STORAGE=jdbc` sehingga container API selalu terhubung ke PostgreSQL via `JdbcAsetDAO` dan `JdbcPeminjamanDAO`.
+- Alasan: CI menyetel `DB_URL` sekaligus mengisi `seed.sql` (yang berisi beberapa baris `RUANG`/`LAPTOP`), sehingga mengaktifkan JDBC otomatis dari `DB_URL` akan membuat asersi `Minggu13LanjutanApiTest.laporanAsetPerJenisMemakaiStream` gagal (`RUANG=5`, bukan `2`).
+- Dampak ke kode: `DaoConfig`, `JdbcAsetRepository`, `JdbcPeminjamanRepository`, `application.properties`, `docker-compose.yml`.
+- Tes yang membuktikan: `Minggu12AsetApiTest`, `Minggu13LanjutanApiTest`, `Minggu14IntegrasiApiTest`.

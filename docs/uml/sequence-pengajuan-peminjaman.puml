@@ -1,62 +1,54 @@
 @startuml sequence-pengajuan-peminjaman
-title Sequence Diagram - Pengajuan Peminjaman Aset
+title Sequence Diagram - Pengajuan Peminjaman Aset (End-to-End API, Minggu 14)
 autonumber
 
-actor Peminjam as pemohon
-participant "baru:Peminjaman" as peminjaman
-participant "jadwal:JadwalPeminjaman" as jadwal
-participant "aset:Aset" as aset
-participant "daftar:List<Peminjaman>" as daftar
+actor Klien as klien
+participant "PeminjamanController" as ctrl
+participant "PeminjamanService" as svc
+participant "AsetRepository" as asetRepo
+participant "JadwalPeminjaman" as jadwal
+participant "PeminjamanRepository" as pjRepo
+database "PostgreSQL" as db
 
-note over jadwal
-  Menggambarkan kontrak metode yang sudah ada di kode:
-  Peminjaman(...) (selesai diimplementasikan),
-  bentrok(Peminjaman) (TODO minggu 7), dan
-  ajukan(Peminjaman) (TODO minggu 9).
-end note
+klien -> ctrl : POST /api/peminjaman (AjukanPeminjamanRequest)
+activate ctrl
+ctrl -> svc : ajukan(permintaan)
+activate svc
 
-create peminjaman
-pemohon -> peminjaman : new Peminjaman(id, peminjam, aset, mulai, selesai)
-activate peminjaman
-peminjaman -> peminjaman : validasi data wajib & selesai.isAfter(mulai)
-note right of peminjaman
-  status awal = StatusPeminjaman.DIAJUKAN
-end note
-peminjaman --> pemohon : baru
-deactivate peminjaman
+svc -> asetRepo : cariByKode(asetKode)
+asetRepo -> db : SELECT aset WHERE kode = ?
+db --> asetRepo : baris aset
+asetRepo --> svc : Optional<Aset>
 
-pemohon -> jadwal : ajukan(baru)
-activate jadwal
+alt aset tidak ditemukan
+  svc --> ctrl : throw AsetTidakDitemukanException (404)
+else aset tidak layak pinjam / durasi ruang > batasDurasiJam
+  svc --> ctrl : throw IllegalArgumentException (400)
+else validasi awal lolos
+  svc -> pjRepo : semua()
+  pjRepo -> db : SELECT peminjaman JOIN peminjam
+  db --> pjRepo : daftar peminjaman
+  pjRepo --> svc : List<Peminjaman>
 
-jadwal -> jadwal : bentrok(baru)
-activate jadwal
-jadwal -> peminjaman : getAset()
-peminjaman --> jadwal : aset
-jadwal -> aset : getKode()
-aset --> jadwal : kodeAset
-loop untuk setiap p di daftar (aset sama)
-  jadwal -> daftar : ambil peminjaman p
-  jadwal -> jadwal : bandingkan rentang waktu [mulai, selesai]
-end
-jadwal --> jadwal : hasilBentrok: boolean
-deactivate jadwal
+  svc -> jadwal : muatJadwal() + ajukan(baru)
+  activate jadwal
+  jadwal -> jadwal : bentrok(baru) & cek kuotaLaptop (DISETUJUI/DIPINJAM)
+  alt bentrok atau kuota habis
+    jadwal --> svc : throw PeminjamanBentrokException / KuotaHabisException (409)
+  else lolos
+    jadwal --> svc : ditambahkan (status DIAJUKAN)
+    deactivate jadwal
 
-alt hasilBentrok == true (skenario bentrok)
-  jadwal --> pemohon : throw PeminjamanBentrokException
-else hasilBentrok == false (skenario sukses)
-  opt baru.getAset().getJenis() == JenisAset.LAPTOP
-    jadwal -> aset : getJenis()
-    aset --> jadwal : JenisAset.LAPTOP
-    jadwal -> jadwal : hitung laptop aktif peminjam (DISETUJUI / DIPINJAM)
-    note right of jadwal
-      Jika jumlah >= kuotaLaptop():
-      lempar KuotaHabisException
-    end note
+    svc -> pjRepo : simpan(baru)
+    pjRepo -> db : INSERT peminjam ON CONFLICT DO NOTHING
+    pjRepo -> db : INSERT peminjaman
+    db --> pjRepo : ok
+    pjRepo --> svc : selesai
+    svc --> ctrl : PeminjamanResponse
+    ctrl --> klien : 201 Created + JSON PeminjamanResponse
   end
-  jadwal -> daftar : add(baru)
-  daftar --> jadwal : true
-  jadwal --> pemohon : selesai (peminjaman tercatat, status DIAJUKAN)
 end
 
-deactivate jadwal
+deactivate svc
+deactivate ctrl
 @enduml
