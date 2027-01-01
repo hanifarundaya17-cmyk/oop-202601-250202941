@@ -1,9 +1,13 @@
 package id.ac.upb.asetpinjam.api.error;
 
+import id.ac.upb.asetpinjam.api.aset.AsetSudahAdaException;
 import id.ac.upb.asetpinjam.api.aset.AsetTidakDitemukanException;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -14,10 +18,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  * AsetTidakDitemukanException -> 404; AsetSudahAdaException -> 409;
  * MethodArgumentNotValidException (validasi @Valid) -> 400 dengan "kesalahan" berisi pesan per field;
  * IllegalArgumentException (mis. dari AsetFactory) -> 400.
- *
- * <p>Minggu 12: pemetaan AsetTidakDitemukanException -> 404.
- * TODO minggu 13: tambahkan handler untuk AsetSudahAdaException, MethodArgumentNotValidException,
- * dan IllegalArgumentException.
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -26,5 +26,28 @@ public class GlobalExceptionHandler {
     public ResponseEntity<KesalahanApi> tanganiTidakDitemukan(AsetTidakDitemukanException e) {
         KesalahanApi body = new KesalahanApi(HttpStatus.NOT_FOUND.value(), e.getMessage(), Map.of());
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(body);
+    }
+
+    @ExceptionHandler(AsetSudahAdaException.class)
+    public ResponseEntity<KesalahanApi> tanganiSudahAda(AsetSudahAdaException e) {
+        KesalahanApi body = new KesalahanApi(HttpStatus.CONFLICT.value(), e.getMessage(), Map.of());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<KesalahanApi> tanganiValidasi(MethodArgumentNotValidException e) {
+        Map<String, String> kesalahan = new LinkedHashMap<>();
+        for (FieldError fieldError : e.getBindingResult().getFieldErrors()) {
+            String pesan = fieldError.getDefaultMessage() == null ? "Tidak valid" : fieldError.getDefaultMessage();
+            kesalahan.merge(fieldError.getField(), pesan, (lama, baru) -> lama + "; " + baru);
+        }
+        KesalahanApi body = new KesalahanApi(HttpStatus.BAD_REQUEST.value(), "Validasi permintaan gagal", kesalahan);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<KesalahanApi> tanganiArgumenTidakValid(IllegalArgumentException e) {
+        KesalahanApi body = new KesalahanApi(HttpStatus.BAD_REQUEST.value(), e.getMessage(), Map.of());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
     }
 }
