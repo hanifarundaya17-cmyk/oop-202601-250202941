@@ -20,9 +20,12 @@ import java.util.Optional;
 import java.util.function.Supplier;
 
 /**
- * Minggu 11: implementasi JDBC untuk AsetDAO.
- * Menggunakan PreparedStatement, try-with-resources, membungkus SQLException ke DataAksesException,
- * dan merekonstruksi objek aset melalui AsetFactory.
+ * Implementasi JDBC untuk {@link AsetDAO} menggunakan pola <i>Single Table Inheritance</i>
+ * pada tabel {@code aset} (asumsi {@code A-05}).
+ *
+ * <p>Seluruh query memakai {@link PreparedStatement} dan {@code try-with-resources},
+ * membungkus {@link SQLException} ke {@link DataAksesException}, dan merekonstruksi
+ * objek aset melalui {@link AsetFactory}.
  */
 public class JdbcAsetDAO implements AsetDAO {
 

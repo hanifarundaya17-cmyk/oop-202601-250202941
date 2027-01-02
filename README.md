@@ -1,58 +1,151 @@
-# Praktikum OOP 202601: Aset-Pinjam
+# Aset-Pinjam — Praktikum OOP 202601
 
-Repositori template mata kuliah Object Oriented Programming, Universitas Putra Bangsa, semester 202601.
+Proyek individu mata kuliah Object Oriented Programming, Universitas Putra Bangsa, semester 202601.
 Studi kasus: **Aset-Pinjam**, sistem peminjaman ruang, laptop, dan alat laboratorium kampus.
-Semua tugas dikerjakan **individu**, bertahap selama 16 pertemuan pada satu proyek yang sama.
 
-## Mulai dari sini
+- **Mahasiswa**: Hanif Arundaya Usman (`250202941`)
+- **Parameter varian aktif** (diturunkan otomatis dari digit terakhir NIM pada `core/src/main/resources/mahasiswa.properties`, lihat [docs/varian.md](docs/varian.md)):
+  - Tarif denda dasar: **Rp7.500 / hari** (Ruang `1x`, Laptop `2x`, Alat Lab `4x`)
+  - Batas durasi peminjaman ruang: **6 jam**
+  - Kuota laptop aktif per peminjam: **2 laptop**
 
-1. **Fork** repositori ini, ganti nama menjadi `oop-202601-<nim>`, lalu clone.
-2. Tambahkan repositori dosen sebagai `upstream` (`git remote add upstream <url-repo-dosen>`).
-   Tiap minggu: `git fetch upstream` lalu `git merge upstream/main` untuk mendapat tes dan dokumen baru.
-3. Isi **`core/src/main/resources/mahasiswa.properties`** dengan NIM dan nama Anda.
-   NIM menentukan varian aturan Anda (lihat [docs/varian.md](docs/varian.md)). Tes akan gagal sampai diisi.
-4. Pasang JDK 21 dan Maven. Cek dengan `java -version` dan `mvn -v`.
-5. Baca [docs/kebijakan-ai.md](docs/kebijakan-ai.md) sebelum mengerjakan apa pun.
-6. Kerjakan minggu aktif: baca `docs/minggu-NN.md`, lengkapi bagian bertanda `TODO`, jalankan tes.
+## Prasyarat
+
+- **JDK 21** (`java -version`)
+- **Maven 3.9+** (`mvn -v`)
+- **Docker & Docker Compose** (opsional, untuk menjalankan API bersama PostgreSQL 16 dari nol)
+
+## Cara Menjalankan
+
+### 1. Menjalankan Pengujian Otomatis
 
 ```bash
-# Linux/macOS/Git Bash
-bash scripts/uji.sh       # jalankan tes minggu 1 sampai minggu aktif
-# Windows PowerShell
+# Linux/macOS/Git Bash — menjalankan tes minggu 1 sampai minggu-aktif.txt
+bash scripts/uji.sh
+
+# Windows PowerShell — menjalankan tes minggu 1 sampai minggu-aktif.txt
 .\scripts\uji.ps1
+
+# Menjalankan tes hingga minggu tertentu (contoh: minggu 15)
+.\scripts\uji.ps1 -Minggu 15
+
+# Menjalankan seluruh tes unit & integrasi (butuh DB_URL/DB_USER/DB_PASSWORD untuk tes JDBC)
+mvn -B -ntp test
 ```
 
-`minggu-aktif.txt` diatur dosen dan ikut terbarui lewat `upstream`. Tes minggu yang belum aktif tidak dijalankan.
+> **Catatan**: Berkas `minggu-aktif.txt` diatur dosen. Jika menjalankan `Minggu11DaoTest` secara lokal, pastikan PostgreSQL aktif dengan skema `sql/schema.sql` dan `sql/seed.sql` serta variabel lingkungan `DB_URL`, `DB_USER`, dan `DB_PASSWORD` sudah disetel.
 
-## Struktur
+### 2. Menjalankan REST API secara Lokal (Mode `memory`, tanpa Database)
 
+Mode default `asetpinjam.storage=memory` menyimpan data di memori sehingga API dapat langsung dicoba tanpa PostgreSQL:
+
+```bash
+mvn -pl api -am spring-boot:run
 ```
-core/                   modul Java biasa: minggu 1 sampai 11 (model, jadwal, denda, factory, dao)
-api/                    modul Spring Boot: minggu 12 sampai 15 (REST API)
-sql/                    skema dan data awal PostgreSQL
-docs/                   panduan mingguan, aturan bisnis, asumsi, UML, template
-catatan/                catatan-ai dan refleksi per minggu (milik Anda)
-scripts/                pembantu menjalankan tes
+
+### 3. Menjalankan Lengkap dengan PostgreSQL (Docker Compose)
+
+1. Salin berkas contoh environment menjadi `.env` (berkas `.env` tidak di-commit):
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   Ubah `DB_PASSWORD` bila diperlukan di lingkungan lokal. Jangan pernah memasukkan kredensial asli ke repositori.
+
+2. Bangun dan jalankan database PostgreSQL beserta REST API:
+
+   ```bash
+   docker compose up --build
+   ```
+
+   Saat container dijalankan lewat `docker-compose.yml`, skema (`sql/schema.sql`) dan data awal (`sql/seed.sql`) dimuat otomatis, serta API berjalan dengan `ASETPINJAM_STORAGE=jdbc`.
+
+3. Hentikan layanan:
+
+   ```bash
+   docker compose down
+   ```
+
+### 4. Konfigurasi Variabel Lingkungan
+
+| Variabel | Default | Keterangan |
+|---|---|---|
+| `ASETPINJAM_STORAGE` | `memory` | Mode penyimpanan API: `memory` (in-memory) atau `jdbc` (PostgreSQL via DAO modul `core`) |
+| `DB_URL` | — | URL JDBC PostgreSQL, contoh: `jdbc:postgresql://localhost:5432/asetpinjam` |
+| `DB_USER` | `asetpinjam` | Nama pengguna basis data PostgreSQL |
+| `DB_PASSWORD` | — | Kata sandi basis data PostgreSQL (wajib diatur lewat `.env` atau environment) |
+
+## Dokumentasi API (OpenAPI / Swagger UI)
+
+Saat server API berjalan di `http://localhost:8080`:
+
+- **Swagger UI (interaktif)**: `http://localhost:8080/swagger-ui.html`
+- **Spesifikasi OpenAPI JSON**: `http://localhost:8080/v3/api-docs`
+
+### Ringkasan Endpoint
+
+| Method | Path | Deskripsi |
+|---|---|---|
+| `POST` | `/api/aset` | Buat aset baru (`RUANG`, `LAPTOP`, `ALAT_LAB`) |
+| `GET` | `/api/aset` | Daftar semua aset terurut berdasarkan kode |
+| `GET` | `/api/aset/{kode}` | Cari aset berdasarkan kode |
+| `PUT` | `/api/aset/{kode}` | Perbarui atribut dasar aset (`nama`, `status`, `kondisi`) |
+| `DELETE` | `/api/aset/{kode}` | Hapus aset berdasarkan kode |
+| `POST` | `/api/peminjaman` | Ajukan peminjaman baru (validasi kelayakan, durasi, bentrok, kuota) |
+| `GET` | `/api/peminjaman` | Daftar semua peminjaman |
+| `GET` | `/api/peminjaman/{id}` | Cari peminjaman berdasarkan id |
+| `POST` | `/api/peminjaman/{id}/setujui` | Transisi `DIAJUKAN -> DISETUJUI` |
+| `POST` | `/api/peminjaman/{id}/tolak` | Transisi `DIAJUKAN -> DITOLAK` |
+| `POST` | `/api/peminjaman/{id}/batalkan` | Transisi `DISETUJUI -> DIBATALKAN` (A-10) |
+| `POST` | `/api/peminjaman/{id}/pinjam` | Serah terima `DISETUJUI -> DIPINJAM` (diblokir bila rusak, A-09) |
+| `POST` | `/api/peminjaman/{id}/kembalikan` | Pengembalian aset dan hitung denda (`FLAT` / `PROGRESIF`) |
+| `GET` | `/api/laporan/aset-per-jenis` | Agregasi jumlah aset per jenis (Stream API) |
+| `GET` | `/api/laporan/peminjaman-per-periode` | Daftar peminjaman beririsan dengan rentang `mulai`–`selesai` |
+
+## Membuat Dokumentasi JavaDoc
+
+```bash
+mvn -B -ntp javadoc:javadoc
+```
+
+Hasil HTML akan tersedia di:
+- `core/target/reports/apidocs/index.html` (atau `core/target/site/apidocs/index.html`)
+- `api/target/reports/apidocs/index.html` (atau `api/target/site/apidocs/index.html`)
+
+## Struktur Proyek
+
+```text
+core/                   modul Java biasa: model, jadwal, denda, factory, DAO JDBC
+api/                    modul Spring Boot: REST controller, service, repository, OpenAPI
+sql/                    skema (schema.sql) dan data awal (seed.sql) PostgreSQL
+docs/                   panduan mingguan, aturan bisnis, asumsi, UML, laporan, template
+catatan/                catatan refleksi dan penggunaan AI per minggu
+scripts/                skrip pembantu menjalankan tes (uji.sh / uji.ps1)
+Dockerfile              multi-stage build untuk layanan REST API
+docker-compose.yml      orkestrasi PostgreSQL 16 + REST API
 minggu-aktif.txt        minggu yang sedang berlaku (diatur dosen)
 ```
 
-Folder `core/src/test/java/id/ac/upb/asetpinjam/mahasiswa/` adalah **milik Anda** untuk tes buatan sendiri.
+Folder `core/src/test/java/id/ac/upb/asetpinjam/mahasiswa/` berisi tes buatan sendiri untuk aturan ambigu dan pola desain.
 
-## Cara kerja tiap minggu
+## Dokumen Penting
 
-1. Baca `docs/minggu-NN.md`.
-2. Kerjakan `TODO` pada kode. Kelas yang bertanda **DISEDIAKAN dosen** jangan diubah.
-3. Jalankan tes. Tes terbuka hanya menguji kasus yang jelas. Tes tersembunyi dosen (di UTS dan UAS) menguji lebih banyak.
-4. Isi `catatan/minggu-NN.md` (salin dari `catatan/_template.md`), termasuk bagian pemakaian AI.
-5. Commit dengan format `minggu-NN: ringkasan singkat`, lalu push. Bukti penilaian adalah CI hijau.
+- [docs/aturan-bisnis.md](docs/aturan-bisnis.md) — Aturan pasti, aturan ambigu, dan kebutuhan fungsional (FR-1 s.d. FR-7)
+- [docs/asumsi.md](docs/asumsi.md) — Keputusan desain (`A-01` s.d. `A-11`) beserta rujukan kode dan tes
+- [docs/varian.md](docs/varian.md) — Tabel parameter varian berdasarkan NIM
+- [docs/uml/](docs/uml/) — Diagram kelas, sequence diagram, dan penjelasan prinsip SOLID
+- [docs/kebijakan-ai.md](docs/kebijakan-ai.md) — Kebijakan penggunaan AI mata kuliah
+- [docs/templates/rubrik-ulasan.md](docs/templates/rubrik-ulasan.md) — Rubrik ulasan kode sejawat (minggu 15)
 
-## Aturan penting
+## Alur Kerja & Aturan Penting
 
-- Kerja individu. Berdiskusi boleh, menyalin kode tidak. Kode yang mirip akan ditandai otomatis.
-- **AI boleh dipakai untuk tugas mingguan dengan pengungkapan** (lihat kebijakan). Kuis, UTS, dan change request UAS tanpa AI.
-- Anda harus mampu menjelaskan setiap baris kode yang Anda kumpulkan. Sebagian mahasiswa akan diminta menjelaskan langsung.
-- Kata sandi dan kredensial tidak boleh masuk ke repo. Gunakan `.env` (sudah di `.gitignore`).
-- Aturan bisnis yang sengaja tidak dijelaskan dosen: putuskan sendiri dan catat di [docs/asumsi.md](docs/asumsi.md).
+1. Baca panduan minggu aktif di `docs/minggu-NN.md`.
+2. Kerjakan bagian yang diminta; **jangan mengubah** kelas bertanda `DISEDIAKAN dosen`.
+3. Jalankan tes dan pastikan semua tes relevan hijau.
+4. Isi `catatan/minggu-NN.md` (salin dari `catatan/_template.md`), termasuk bagian **Penggunaan AI**.
+5. Commit dengan format `minggu-NN: ringkasan singkat` dan pastikan CI hijau.
+6. Kerja individu; kata sandi dan kredensial tidak boleh masuk ke repositori.
 
 ## Penilaian
 
@@ -64,9 +157,7 @@ Folder `core/src/test/java/id/ac/upb/asetpinjam/mahasiswa/` adalah **milik Anda*
 | UTS (tertulis 7% + coding di lab 7%) | 14% |
 | UAS (demo 10% + change request di lab 10%) | 20% |
 
-Rincian per minggu ada di RPS dan matriks penilaian.
-
 ## Referensi
 
 Liang, *Introduction to Java Programming and Data Structures*; Horstmann, *Core Java Vol. I*; Schildt, *Java: The Complete Reference*;
-Spring Boot Reference Documentation; JUnit 5 User Guide; PostgreSQL Documentation.
+Spring Boot Reference Documentation; springdoc-openapi Documentation; JUnit 5 User Guide; PostgreSQL Documentation.

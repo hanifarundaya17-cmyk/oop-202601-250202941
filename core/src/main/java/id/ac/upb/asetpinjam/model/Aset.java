@@ -4,13 +4,11 @@ import id.ac.upb.asetpinjam.config.Varian;
 import id.ac.upb.asetpinjam.kontrak.DapatDipinjam;
 
 /**
- * Aset yang dapat dipinjam.
+ * Kelas dasar abstrak untuk seluruh aset kampus yang dapat dipinjam (ruang, laptop, dan alat lab).
  *
- * <p>Minggu 2: lengkapi field, konstruktor, getter/setter, dan validasi (encapsulation).
- * Minggu 3: tambahkan getJenis() di tiap subclass.
- * Minggu 4: hitungDenda() dioverride di tiap subclass.
- * Minggu 5: isi bisaDipinjam() dan ubah menjadi class abstrak
- * (TestSupport.aset(...) di folder test menyesuaikan sendiri, lihat docs/minggu-05.md).
+ * <p>Mengimplementasikan kontrak {@link DapatDipinjam} serta mengenkapsulasi validasi atribut
+ * umum ({@code kode}, {@code nama}, {@code status}, {@code kondisi}). Perhitungan denda spesifik
+ * per jenis aset ditentukan oleh subclass melalui {@link #hitungDenda(int)}.
  */
 public abstract class Aset implements DapatDipinjam {
 

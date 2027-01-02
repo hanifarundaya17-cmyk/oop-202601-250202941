@@ -9,8 +9,8 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Repository;
 
 /**
- * Minggu 14: implementasi JDBC dari AsetRepository yang mendelegasikan ke AsetDAO dari modul core.
- * Aktif saat asetpinjam.storage=jdbc (dipakai oleh docker compose up).
+ * Implementasi JDBC dari {@link AsetRepository} yang mendelegasikan operasi ke {@link AsetDAO}
+ * pada modul {@code core}. Aktif ketika properti {@code asetpinjam.storage=jdbc}.
  */
 @Repository
 @Primary
@@ -19,6 +19,11 @@ public class JdbcAsetRepository implements AsetRepository {
 
     private final AsetDAO asetDao;
 
+    /**
+     * Membuat {@code JdbcAsetRepository} dengan DAO aset.
+     *
+     * @param asetDao implementasi DAO aset berbasis JDBC
+     */
     public JdbcAsetRepository(AsetDAO asetDao) {
         this.asetDao = asetDao;
     }
@@ -43,6 +48,11 @@ public class JdbcAsetRepository implements AsetRepository {
         return asetDao.hapus(kode);
     }
 
+    /**
+     * Memperbarui atribut dasar aset (nama, status, kondisi) pada basis data.
+     *
+     * @param aset objek aset dengan nilai terbaru
+     */
     public void perbarui(Aset aset) {
         asetDao.perbarui(aset);
     }

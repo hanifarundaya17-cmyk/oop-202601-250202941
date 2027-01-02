@@ -1,11 +1,22 @@
 package id.ac.upb.asetpinjam.model;
 
-/** Minggu 3: aset berupa laptop. Spesifikasi dan nomor inventaris tidak boleh kosong. */
+/**
+ * Representasi aset berupa laptop kampus dengan pengali denda keterlambatan {@code 2x}.
+ */
 public class Laptop extends Aset {
 
     private final String spesifikasi;
     private final String nomorInventaris;
 
+    /**
+     * Membuat instance {@code Laptop}.
+     *
+     * @param kode kode unik laptop (tidak boleh kosong)
+     * @param nama nama/label laptop (tidak boleh kosong)
+     * @param spesifikasi spesifikasi perangkat keras (tidak boleh kosong)
+     * @param nomorInventaris nomor inventaris kampus (tidak boleh kosong)
+     * @throws IllegalArgumentException jika salah satu parameter bernilai null atau kosong
+     */
     public Laptop(String kode, String nama, String spesifikasi, String nomorInventaris) {
         super(kode, nama);
         if (spesifikasi == null || spesifikasi.isBlank()) {

@@ -15,9 +15,12 @@ import java.util.Optional;
 import java.util.function.Supplier;
 
 /**
- * Minggu 11: implementasi JDBC untuk PeminjamanDAO.
- * Menggunakan PreparedStatement, try-with-resources, membungkus SQLException ke DataAksesException,
- * memuat data peminjam dengan JOIN, dan memuat aset melalui AsetDAO.
+ * Implementasi JDBC untuk {@link PeminjamanDAO}.
+ *
+ * <p>Seluruh query memakai {@link PreparedStatement} dan {@code try-with-resources},
+ * membungkus {@link SQLException} ke {@link DataAksesException}, memuat data peminjam
+ * dengan {@code JOIN}, serta menutup koneksi pertama sebelum memuat relasi aset melalui
+ * {@link AsetDAO}.
  */
 public class JdbcPeminjamanDAO implements PeminjamanDAO {
 

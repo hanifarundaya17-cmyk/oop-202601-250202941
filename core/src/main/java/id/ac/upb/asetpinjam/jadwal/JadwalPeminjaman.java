@@ -12,10 +12,12 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Jadwal peminjaman di memori.
+ * Pengelola jadwal peminjaman di memori untuk validasi bentrok waktu dan kuota laptop aktif.
  *
- * <p>Minggu 7: bentrok, semuaUrutMulai, perAset, hapus. Minggu 9: ajukan (melempar exception).
- * tambah() DISEDIAKAN dan sengaja TIDAK memeriksa apa pun.
+ * <p>Interval waktu peminjaman diperlakukan sebagai interval setengah terbuka {@code [mulai, selesai)}
+ * sehingga dua peminjaman berurutan dengan {@code selesai == mulai} tidak dianggap bentrok (asumsi {@code A-01}).
+ * Peminjaman berstatus {@code DITOLAK} atau {@code DIBATALKAN} tidak lagi menempati jadwal (asumsi {@code A-04}).
+ * Metode {@link #tambah(Peminjaman)} sengaja disediakan tanpa validasi untuk kebutuhan pemuatan/pengujian.
  */
 public class JadwalPeminjaman {
 

@@ -4,10 +4,13 @@ import id.ac.upb.asetpinjam.kontrak.AturanDenda;
 import id.ac.upb.asetpinjam.model.Aset;
 
 /**
- * Minggu 5: denda yang makin berat bila makin lama terlambat.
- *
- * <p>Rumus progresifnya KEPUTUSAN ANDA (catat di docs/asumsi.md). Syarat minimal yang diuji:
- * 0 hari = 0; tidak pernah lebih murah dari DendaFlat; tidak pernah turun saat hari bertambah.
+ * Strategi perhitungan denda progresif yang meningkat bertahap sesuai lama keterlambatan
+ * (asumsi {@code A-03}):
+ * <ul>
+ *   <li>Hari ke-1 s.d. ke-3: {@code 1x} tarif harian aset</li>
+ *   <li>Hari ke-4 s.d. ke-7: {@code 2x} tarif harian aset</li>
+ *   <li>Hari ke-8 dan seterusnya: {@code 3x} tarif harian aset</li>
+ * </ul>
  */
 public class DendaProgresif implements AturanDenda {
 

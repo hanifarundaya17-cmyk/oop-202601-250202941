@@ -9,7 +9,10 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.stereotype.Repository;
 
-/** Minggu 14: penyimpanan peminjaman di memori untuk mode default tanpa database. */
+/**
+ * Implementasi {@link PeminjamanRepository} di memori untuk mode default tanpa database
+ * ({@code asetpinjam.storage=memory}). Data bersifat sementara dan terurut menurut waktu mulai serta id.
+ */
 @Repository
 public class InMemoryPeminjamanRepository implements PeminjamanRepository {
 

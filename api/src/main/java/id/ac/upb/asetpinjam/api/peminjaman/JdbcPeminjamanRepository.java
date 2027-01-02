@@ -21,8 +21,11 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Repository;
 
 /**
- * Minggu 14: implementasi JDBC dari PeminjamanRepository yang memakai PeminjamanDAO dan AsetDAO dari modul core.
- * Aktif saat asetpinjam.storage=jdbc (dipakai oleh docker compose up).
+ * Implementasi JDBC dari {@link PeminjamanRepository} yang menggunakan {@link PeminjamanDAO}
+ * dan {@link AsetDAO} dari modul {@code core}. Aktif ketika {@code asetpinjam.storage=jdbc}.
+ *
+ * <p>Sebelum menyimpan peminjaman baru, kelas ini memastikan baris peminjam tersedia di tabel
+ * {@code peminjam} ({@code ON CONFLICT DO NOTHING}) agar kendala foreign key tetap terpenuhi.
  */
 @Repository
 @Primary
@@ -42,6 +45,12 @@ public class JdbcPeminjamanRepository implements PeminjamanRepository {
     private final PeminjamanDAO peminjamanDao;
     private final AsetDAO asetDao;
 
+    /**
+     * Membuat {@code JdbcPeminjamanRepository} dengan DAO peminjaman dan DAO aset.
+     *
+     * @param peminjamanDao implementasi DAO peminjaman berbasis JDBC
+     * @param asetDao implementasi DAO aset berbasis JDBC
+     */
     public JdbcPeminjamanRepository(PeminjamanDAO peminjamanDao, AsetDAO asetDao) {
         this.peminjamanDao = peminjamanDao;
         this.asetDao = asetDao;

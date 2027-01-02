@@ -7,18 +7,31 @@ import id.ac.upb.asetpinjam.model.Laptop;
 import id.ac.upb.asetpinjam.model.Ruang;
 import id.ac.upb.asetpinjam.model.TingkatRisiko;
 
-/** Minggu 10: pola Factory. Satu pintu untuk membuat aset dari jenisnya. */
+/**
+ * Factory terpusat (pola Factory) untuk membuat instance turunan {@link Aset}
+ * berdasarkan {@link JenisAset} beserta validasi urutan atribut khususnya.
+ */
 public final class AsetFactory {
 
     private AsetFactory() {
     }
 
     /**
-     * Minggu 10: buat aset sesuai jenis. Urutan atribut:
-     * RUANG    : [kapasitas]
-     * LAPTOP   : [spesifikasi, nomorInventaris]
-     * ALAT_LAB : [laboratorium, tingkatRisiko (nama enum TingkatRisiko)]
-     * Jumlah atribut salah, angka tidak valid, atau jenis null: IllegalArgumentException.
+     * Membuat objek {@link Aset} sesuai jenis yang diberikan.
+     *
+     * <p>Urutan {@code atribut} yang diharapkan:
+     * <ul>
+     *   <li>{@code RUANG}: {@code [kapasitas]}</li>
+     *   <li>{@code LAPTOP}: {@code [spesifikasi, nomorInventaris]}</li>
+     *   <li>{@code ALAT_LAB}: {@code [laboratorium, tingkatRisiko]} (nama enum {@link TingkatRisiko})</li>
+     * </ul>
+     *
+     * @param jenis jenis aset yang akan dibuat
+     * @param kode kode unik aset
+     * @param nama nama deskriptif aset
+     * @param atribut atribut khusus sesuai jenis aset
+     * @return instance {@link Ruang}, {@link Laptop}, atau {@link AlatLab}
+     * @throws IllegalArgumentException jika jenis/atribut null, jumlah atribut salah, atau format nilai tidak valid
      */
     public static Aset buat(JenisAset jenis, String kode, String nama, String... atribut) {
         if (jenis == null) {

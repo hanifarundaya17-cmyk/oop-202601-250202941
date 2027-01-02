@@ -17,12 +17,17 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /**
- * Minggu 12-13: satu tempat memetakan exception ke respons HTTP berbentuk KesalahanApi.
+ * Penangan pengecualian terpusat untuk seluruh REST controller agar setiap kesalahan
+ * dikembalikan dalam format JSON seragam {@link KesalahanApi}.
  *
- * <p>Pemetaan yang diuji:
- * AsetTidakDitemukanException -> 404; AsetSudahAdaException -> 409;
- * MethodArgumentNotValidException (validasi @Valid) -> 400 dengan "kesalahan" berisi pesan per field;
- * IllegalArgumentException (mis. dari AsetFactory) -> 400.
+ * <p>Ringkasan pemetaan status HTTP:
+ * <ul>
+ *   <li>{@link AsetTidakDitemukanException}, {@link PeminjamanTidakDitemukanException} &rarr; {@code 404 Not Found}</li>
+ *   <li>{@link AsetSudahAdaException}, {@link PeminjamanBentrokException}, {@link KuotaHabisException},
+ *       {@link StatusTidakSahException} &rarr; {@code 409 Conflict}</li>
+ *   <li>{@link MethodArgumentNotValidException}, {@link IllegalArgumentException} &rarr; {@code 400 Bad Request}</li>
+ *   <li>{@link DataAksesException} &rarr; {@code 500 Internal Server Error}</li>
+ * </ul>
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
